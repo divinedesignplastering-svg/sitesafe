@@ -1,0 +1,6 @@
+{
+  "name": "SiteGuard OHS",
+  "description": "Occupational Health & Safety and construction site safety management platform for incident reporting, hazard registers, site inspections, SWMS, and worker sign-on.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

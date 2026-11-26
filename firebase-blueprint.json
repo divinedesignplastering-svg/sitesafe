@@ -1,0 +1,420 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile and role assignment for SiteGuard OHS.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "role": {
+          "type": "string",
+          "enum": ["hr_auditor", "supervisor"]
+        },
+        "department": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "role", "department", "createdAt", "updatedAt"]
+    },
+    "Workspace": {
+      "title": "Workspace",
+      "description": "Business OHS workspace container shared between site supervisors and remote HR auditors.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "ownerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "authorizedUids": {
+          "type": "array",
+          "description": "Bounded list of up to 10 authorized member UIDs for secure list queries."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "ownerId", "authorizedUids", "createdAt", "updatedAt"]
+    },
+    "WorkspaceMember": {
+      "title": "WorkspaceMember",
+      "description": "Membership and role record granting remote HR Auditor or Site Supervisor access to a workspace.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "workspaceOwnerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["hr_auditor", "supervisor"]
+        },
+        "addedBy": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "workspaceOwnerId",
+        "email",
+        "displayName",
+        "role",
+        "addedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OhsRecord": {
+      "title": "OhsRecord",
+      "description": "Individual cloud-synced OHS compliance record (site, incident, hazard, inspection, swms, sds, signOn, floorPlanMarker, customTemplate, or branding) with HR audit metadata.",
+      "type": "object",
+      "properties": {
+        "recordType": {
+          "type": "string",
+          "enum": [
+            "site",
+            "incident",
+            "hazard",
+            "inspection",
+            "swms",
+            "sds",
+            "induction",
+            "signOn",
+            "floorPlanMarker",
+            "customTemplate",
+            "branding",
+            "toolboxTalk",
+            "correctiveAction"
+          ]
+        },
+        "siteId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "workspaceId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "workspaceOwnerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "authorizedUids": {
+          "type": "array",
+          "description": "Bounded list of up to 10 authorized UIDs for rule-enforced list queries."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "status": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "payload": {
+          "type": "object",
+          "description": "Native Firestore Map storing the structured OHS record fields."
+        },
+        "missingFieldsCount": {
+          "type": "integer"
+        },
+        "hrAuditStatus": {
+          "type": "string",
+          "enum": ["Pending Review", "Missing Data", "Verified"]
+        },
+        "hrAuditNotes": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "hrReviewedBy": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "hrReviewedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "updatedByRole": {
+          "type": "string",
+          "enum": ["hr_auditor", "supervisor"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "recordType",
+        "siteId",
+        "workspaceId",
+        "workspaceOwnerId",
+        "authorizedUids",
+        "title",
+        "status",
+        "payload",
+        "missingFieldsCount",
+        "hrAuditStatus",
+        "hrAuditNotes",
+        "hrReviewedBy",
+        "hrReviewedAt",
+        "updatedBy",
+        "updatedByRole",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HrAuditLog": {
+      "title": "HrAuditLog",
+      "description": "Append-only immutable audit log entry recording remote HR inspections, missing-data completions, and record verifications.",
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "workspaceOwnerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "authorizedUids": {
+          "type": "array",
+          "description": "Bounded list of up to 10 authorized UIDs for secure list queries."
+        },
+        "recordId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "recordType": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "recordRef": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "siteName": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "actorUid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "actorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "actorEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "actorRole": {
+          "type": "string",
+          "enum": ["hr_auditor", "supervisor"]
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "fieldsUpdated": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "workspaceId",
+        "workspaceOwnerId",
+        "authorizedUids",
+        "recordId",
+        "recordType",
+        "recordRef",
+        "siteName",
+        "actorUid",
+        "actorName",
+        "actorEmail",
+        "actorRole",
+        "action",
+        "fieldsUpdated",
+        "notes",
+        "createdAt"
+      ]
+    },
+    "WorkspaceInvite": {
+      "title": "WorkspaceInvite",
+      "description": "Email-addressed invitation granting a Site Supervisor or HR Auditor access to a specific company workspace.",
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "workspaceOwnerId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["hr_auditor", "supervisor"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "accepted", "revoked"]
+        },
+        "invitedBy": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "workspaceId",
+        "workspaceOwnerId",
+        "email",
+        "displayName",
+        "role",
+        "status",
+        "invitedBy",
+        "expiresAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account profiles with PII isolation."
+    },
+    "/workspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/Workspace" },
+      "description": "Business OHS workspaces owned by an authenticated user and shared with HR auditors."
+    },
+    "/workspaces/{workspaceId}/members/{memberId}": {
+      "schema": { "$ref": "#/entities/WorkspaceMember" },
+      "description": "Authorized remote HR auditors and site supervisors within a workspace."
+    },
+    "/workspaces/{workspaceId}/invites/{inviteId}": {
+      "schema": { "$ref": "#/entities/WorkspaceInvite" },
+      "description": "Pending and resolved email invitations for team members joining a workspace."
+    },
+    "/workspaces/{workspaceId}/records/{recordId}": {
+      "schema": { "$ref": "#/entities/OhsRecord" },
+      "description": "Cloud-synced OHS compliance records with HR audit review status and notes."
+    },
+    "/workspaces/{workspaceId}/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/HrAuditLog" },
+      "description": "Immutable append-only audit trail for remote HR inspections and missing-data edits."
+    }
+  }
+}

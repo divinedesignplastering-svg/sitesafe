@@ -1,0 +1,524 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidEmail(val) {
+      return val is string && val.size() >= 3 && val.size() <= 254 && val.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    function isValidAuthorizedUids(uids) {
+      return uids is list
+        && uids.size() >= 1
+        && uids.size() <= 10
+        && uids[0] is string
+        && isValidId(uids[0]);
+    }
+
+    // Master Gate relational helpers (tenant-isolated, single-doc ops only)
+    function workspaceExists(workspaceId) {
+      return exists(/databases/$(database)/documents/workspaces/$(workspaceId));
+    }
+
+    function getWorkspace(workspaceId) {
+      return get(/databases/$(database)/documents/workspaces/$(workspaceId)).data;
+    }
+
+    function isWorkspaceOwner(workspaceId) {
+      return workspaceExists(workspaceId) && getWorkspace(workspaceId).ownerId == request.auth.uid;
+    }
+
+    function isWorkspaceMember(workspaceId) {
+      return workspaceExists(workspaceId)
+        && exists(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid));
+    }
+
+    function isWorkspaceHrAuditor(workspaceId) {
+      return isWorkspaceMember(workspaceId)
+        && get(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid)).data.role == 'hr_auditor';
+    }
+
+    function canAccessWorkspace(workspaceId) {
+      return isWorkspaceOwner(workspaceId) || isWorkspaceMember(workspaceId);
+    }
+
+    function isWorkspaceHrOrOwner(workspaceId) {
+      return isWorkspaceOwner(workspaceId) || isWorkspaceHrAuditor(workspaceId);
+    }
+
+    // Entity Validation Blueprints (Anti-Update-Gap)
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'department', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'role', 'department', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 160
+        && isValidEmail(data.email)
+        && data.role in ['hr_auditor', 'supervisor']
+        && data.department is string && data.department.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkspace(data) {
+      return data.keys().hasAll(['name', 'ownerId', 'authorizedUids', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'ownerId', 'authorizedUids', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && isValidId(data.ownerId)
+        && isValidAuthorizedUids(data.authorizedUids)
+        && data.ownerId in data.authorizedUids
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkspaceMember(data, memberId) {
+      return data.keys().hasAll([
+          'userId',
+          'workspaceOwnerId',
+          'email',
+          'displayName',
+          'role',
+          'addedBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'workspaceOwnerId',
+          'email',
+          'displayName',
+          'role',
+          'addedBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && data.userId == memberId
+        && isValidId(data.workspaceOwnerId)
+        && isValidEmail(data.email)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 160
+        && data.role in ['hr_auditor', 'supervisor']
+        && isValidId(data.addedBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkspaceInvite(data, workspaceId) {
+      return data.keys().hasAll([
+          'workspaceId',
+          'workspaceOwnerId',
+          'email',
+          'displayName',
+          'role',
+          'status',
+          'invitedBy',
+          'expiresAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'workspaceId',
+          'workspaceOwnerId',
+          'email',
+          'displayName',
+          'role',
+          'status',
+          'invitedBy',
+          'expiresAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.workspaceId)
+        && data.workspaceId == workspaceId
+        && isValidId(data.workspaceOwnerId)
+        && isValidEmail(data.email)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 160
+        && data.role in ['hr_auditor', 'supervisor']
+        && data.status in ['pending', 'accepted', 'revoked']
+        && isValidId(data.invitedBy)
+        && data.expiresAt is string && data.expiresAt.size() >= 8 && data.expiresAt.size() <= 64
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOhsRecord(data, workspaceId) {
+      return data.keys().hasAll([
+          'recordType',
+          'siteId',
+          'workspaceId',
+          'workspaceOwnerId',
+          'authorizedUids',
+          'title',
+          'status',
+          'payload',
+          'missingFieldsCount',
+          'hrAuditStatus',
+          'hrAuditNotes',
+          'hrReviewedBy',
+          'hrReviewedAt',
+          'updatedBy',
+          'updatedByRole',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'recordType',
+          'siteId',
+          'workspaceId',
+          'workspaceOwnerId',
+          'authorizedUids',
+          'title',
+          'status',
+          'payload',
+          'missingFieldsCount',
+          'hrAuditStatus',
+          'hrAuditNotes',
+          'hrReviewedBy',
+          'hrReviewedAt',
+          'updatedBy',
+          'updatedByRole',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.recordType in [
+          'site',
+          'incident',
+          'hazard',
+          'inspection',
+          'swms',
+          'sds',
+          'induction',
+          'signOn',
+          'floorPlanMarker',
+          'customTemplate',
+          'branding',
+          'toolboxTalk',
+          'correctiveAction'
+        ]
+        && isValidId(data.siteId)
+        && isValidId(data.workspaceId)
+        && data.workspaceId == workspaceId
+        && isValidId(data.workspaceOwnerId)
+        && isValidAuthorizedUids(data.authorizedUids)
+        && data.workspaceOwnerId in data.authorizedUids
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 300
+        && data.status is string && data.status.size() <= 60
+        && data.payload is map
+        && data.missingFieldsCount is int && data.missingFieldsCount >= 0 && data.missingFieldsCount <= 50
+        && data.hrAuditStatus in ['Pending Review', 'Missing Data', 'Verified']
+        && data.hrAuditNotes is string && data.hrAuditNotes.size() <= 2000
+        && data.hrReviewedBy is string && data.hrReviewedBy.size() <= 160
+        && data.hrReviewedAt is string && data.hrReviewedAt.size() <= 64
+        && data.updatedBy is string && data.updatedBy.size() <= 160
+        && data.updatedByRole in ['hr_auditor', 'supervisor']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidHrAuditLog(data, workspaceId) {
+      return data.keys().hasAll([
+          'workspaceId',
+          'workspaceOwnerId',
+          'authorizedUids',
+          'recordId',
+          'recordType',
+          'recordRef',
+          'siteName',
+          'actorUid',
+          'actorName',
+          'actorEmail',
+          'actorRole',
+          'action',
+          'fieldsUpdated',
+          'notes',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'workspaceId',
+          'workspaceOwnerId',
+          'authorizedUids',
+          'recordId',
+          'recordType',
+          'recordRef',
+          'siteName',
+          'actorUid',
+          'actorName',
+          'actorEmail',
+          'actorRole',
+          'action',
+          'fieldsUpdated',
+          'notes',
+          'createdAt'
+        ])
+        && isValidId(data.workspaceId)
+        && data.workspaceId == workspaceId
+        && isValidId(data.workspaceOwnerId)
+        && isValidAuthorizedUids(data.authorizedUids)
+        && data.workspaceOwnerId in data.authorizedUids
+        && isValidId(data.recordId)
+        && data.recordType is string && data.recordType.size() >= 1 && data.recordType.size() <= 40
+        && data.recordRef is string && data.recordRef.size() <= 120
+        && data.siteName is string && data.siteName.size() <= 160
+        && isValidId(data.actorUid)
+        && data.actorUid == request.auth.uid
+        && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 160
+        && isValidEmail(data.actorEmail)
+        && data.actorRole in ['hr_auditor', 'supervisor']
+        && data.action is string && data.action.size() >= 1 && data.action.size() <= 160
+        && data.fieldsUpdated is string && data.fieldsUpdated.size() <= 500
+        && data.notes is string && data.notes.size() <= 2000
+        && data.createdAt is timestamp;
+    }
+
+    // 1. User Profiles (Strict Self-Only PII Isolation)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && isOwner(userId);
+      allow list: if isSignedIn() && resource.data.uid == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().role == 'supervisor'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().role == existing().role
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'department', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // 2. Multi-Tenant Business Workspaces (Strict Tenant Isolation)
+    match /workspaces/{workspaceId} {
+      allow get: if isSignedIn()
+        && isValidId(workspaceId)
+        && (existing().ownerId == request.auth.uid
+          || request.auth.uid in existing().authorizedUids);
+      allow list: if isSignedIn()
+        && (resource.data.ownerId == request.auth.uid
+          || request.auth.uid in resource.data.authorizedUids);
+      allow create: if isVerifiedUser()
+        && isValidId(workspaceId)
+        && isValidWorkspace(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(workspaceId)
+        && isValidWorkspace(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && existing().ownerId == request.auth.uid
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'authorizedUids', 'updatedAt']);
+      allow delete: if isVerifiedUser()
+        && isValidId(workspaceId)
+        && existing().ownerId == request.auth.uid;
+
+      // 3. Workspace Members (Master Gate RBAC Subcollection)
+      match /members/{memberId} {
+        allow get: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(memberId)
+          && (memberId == request.auth.uid || isWorkspaceHrOrOwner(workspaceId));
+        allow list: if isSignedIn()
+          && (resource.data.workspaceOwnerId == request.auth.uid
+            || resource.data.userId == request.auth.uid);
+        allow create: if isVerifiedUser()
+          && isValidId(workspaceId)
+          && isValidId(memberId)
+          && isValidWorkspaceMember(incoming(), memberId)
+          && incoming().addedBy == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && workspaceExists(workspaceId)
+          && incoming().workspaceOwnerId == getWorkspace(workspaceId).ownerId
+          && isWorkspaceHrOrOwner(workspaceId);
+        allow update: if isVerifiedUser()
+          && isValidId(workspaceId)
+          && isValidId(memberId)
+          && isValidWorkspaceMember(incoming(), memberId)
+          && incoming().userId == existing().userId
+          && incoming().workspaceOwnerId == existing().workspaceOwnerId
+          && incoming().addedBy == existing().addedBy
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && isWorkspaceHrOrOwner(workspaceId)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'role', 'updatedAt']);
+        allow delete: if isVerifiedUser()
+          && isValidId(workspaceId)
+          && isValidId(memberId)
+          && isWorkspaceHrOrOwner(workspaceId);
+      }
+
+      // 4. Email-Addressed Workspace Invitations
+      match /invites/{inviteId} {
+        allow get: if isVerifiedUser()
+          && isValidId(workspaceId)
+          && isValidId(inviteId)
+          && (isWorkspaceHrOrOwner(workspaceId)
+            || existing().email == request.auth.token.email);
+        allow list: if isVerifiedUser()
+          && (resource.data.workspaceOwnerId == request.auth.uid
+            || resource.data.email == request.auth.token.email);
+        allow create: if isVerifiedUser()
+          && isValidId(workspaceId)
+          && isValidId(inviteId)
+          && isValidWorkspaceInvite(incoming(), workspaceId)
+          && incoming().status == 'pending'
+          && incoming().invitedBy == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && workspaceExists(workspaceId)
+          && incoming().workspaceOwnerId == getWorkspace(workspaceId).ownerId
+          && isWorkspaceHrOrOwner(workspaceId);
+        allow update: if isVerifiedUser()
+          && isValidId(workspaceId)
+          && isValidId(inviteId)
+          && isValidWorkspaceInvite(incoming(), workspaceId)
+          && incoming().workspaceId == existing().workspaceId
+          && incoming().workspaceOwnerId == existing().workspaceOwnerId
+          && incoming().email == existing().email
+          && incoming().invitedBy == existing().invitedBy
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            (isWorkspaceHrOrOwner(workspaceId)
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'role', 'updatedAt']))
+            || (existing().email == request.auth.token.email
+              && existing().status == 'pending'
+              && incoming().status == 'accepted'
+              && incoming().role == existing().role
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+          );
+        allow delete: if isVerifiedUser()
+          && isValidId(workspaceId)
+          && isValidId(inviteId)
+          && isWorkspaceHrOrOwner(workspaceId);
+      }
+
+      // 5. Cloud-Synced OHS Records & Remote HR Audits
+      match /records/{recordId} {
+        allow get: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(recordId)
+          && canAccessWorkspace(workspaceId);
+        allow list: if isSignedIn()
+          && (resource.data.workspaceOwnerId == request.auth.uid
+            || request.auth.uid in resource.data.authorizedUids);
+        allow create: if isVerifiedUser()
+          && isValidId(workspaceId)
+          && isValidId(recordId)
+          && isValidOhsRecord(incoming(), workspaceId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && workspaceExists(workspaceId)
+          && incoming().workspaceOwnerId == getWorkspace(workspaceId).ownerId
+          && canAccessWorkspace(workspaceId);
+        allow update: if isVerifiedUser()
+          && isValidId(workspaceId)
+          && isValidId(recordId)
+          && isValidOhsRecord(incoming(), workspaceId)
+          && incoming().recordType == existing().recordType
+          && incoming().workspaceId == existing().workspaceId
+          && incoming().workspaceOwnerId == existing().workspaceOwnerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Tier 1: HR Auditor / Workspace Owner can edit missing data & verify audit state
+            (isWorkspaceHrOrOwner(workspaceId)
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'siteId',
+                'authorizedUids',
+                'title',
+                'status',
+                'payload',
+                'missingFieldsCount',
+                'hrAuditStatus',
+                'hrAuditNotes',
+                'hrReviewedBy',
+                'hrReviewedAt',
+                'updatedBy',
+                'updatedByRole',
+                'updatedAt'
+              ]))
+            // Tier 2: Site Supervisor can update operational payload while record is not locked as HR Verified
+            || (isWorkspaceMember(workspaceId)
+              && existing().hrAuditStatus != 'Verified'
+              && incoming().hrAuditStatus == existing().hrAuditStatus
+              && incoming().hrAuditNotes == existing().hrAuditNotes
+              && incoming().hrReviewedBy == existing().hrReviewedBy
+              && incoming().hrReviewedAt == existing().hrReviewedAt
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'siteId',
+                'title',
+                'status',
+                'payload',
+                'missingFieldsCount',
+                'updatedBy',
+                'updatedByRole',
+                'updatedAt'
+              ]))
+          );
+        allow delete: if isVerifiedUser()
+          && isValidId(workspaceId)
+          && isValidId(recordId)
+          && isWorkspaceHrOrOwner(workspaceId);
+      }
+
+      // 6. Immutable Append-Only HR Audit Logs
+      match /auditLogs/{logId} {
+        allow get: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(logId)
+          && canAccessWorkspace(workspaceId);
+        allow list: if isSignedIn()
+          && (resource.data.workspaceOwnerId == request.auth.uid
+            || request.auth.uid in resource.data.authorizedUids);
+        allow create: if isVerifiedUser()
+          && isValidId(workspaceId)
+          && isValidId(logId)
+          && isValidHrAuditLog(incoming(), workspaceId)
+          && incoming().createdAt == request.time
+          && workspaceExists(workspaceId)
+          && incoming().workspaceOwnerId == getWorkspace(workspaceId).ownerId
+          && canAccessWorkspace(workspaceId);
+        allow update, delete: if false;
+      }
+    }
+  }
+}

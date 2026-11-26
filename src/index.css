@@ -1,0 +1,256 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: "Public Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: #0f172a;
+    background-color: #f8fafc;
+    scroll-behavior: smooth;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  button:not(:disabled),
+  a[href],
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid #c2410c;
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================================
+   High-Contrast Outdoor Sunlight Mode (data-theme="outdoor")
+   Boosts border crispness, foreground darkness, and legibility under direct sun
+   ============================================================================ */
+html[data-theme="outdoor"],
+html[data-theme="outdoor"] body {
+  background-color: #ffffff !important;
+  color: #020617 !important;
+}
+
+html[data-theme="outdoor"] .bg-slate-50,
+html[data-theme="outdoor"] .bg-slate-100 {
+  background-color: #ffffff !important;
+}
+
+html[data-theme="outdoor"] .border-slate-200,
+html[data-theme="outdoor"] .border-slate-300 {
+  border-color: #0f172a !important;
+}
+
+html[data-theme="outdoor"] .text-slate-500,
+html[data-theme="outdoor"] .text-slate-600 {
+  color: #0f172a !important;
+}
+
+html[data-theme="outdoor"] .text-slate-400 {
+  color: #1e293b !important;
+}
+
+html[data-theme="outdoor"] :focus-visible {
+  outline: 3px solid #020617;
+  outline-offset: 2px;
+}
+
+/* ============================================================================
+   Full Dark Mode (data-theme="dark")
+   Deep charcoal-slate surfaces with WCAG AA light foreground typography
+   ============================================================================ */
+html[data-theme="dark"],
+html[data-theme="dark"] body {
+  background-color: #0b1120 !important;
+  color: #f1f5f9 !important;
+  letter-spacing: 0.005em;
+}
+
+html[data-theme="dark"] .bg-slate-50 {
+  background-color: #0f172a !important;
+}
+
+html[data-theme="dark"] .bg-white {
+  background-color: #162033 !important;
+}
+
+html[data-theme="dark"] .bg-white\/95 {
+  background-color: rgba(22, 32, 51, 0.96) !important;
+}
+
+html[data-theme="dark"] .bg-slate-100,
+html[data-theme="dark"] .bg-slate-200\/70 {
+  background-color: #1e293b !important;
+}
+
+html[data-theme="dark"] .bg-slate-200 {
+  background-color: #334155 !important;
+}
+
+html[data-theme="dark"] .border-slate-200,
+html[data-theme="dark"] .border-slate-100 {
+  border-color: #334155 !important;
+}
+
+html[data-theme="dark"] .border-slate-300 {
+  border-color: #475569 !important;
+}
+
+html[data-theme="dark"] .divide-slate-200 > :not([hidden]) ~ :not([hidden]),
+html[data-theme="dark"] .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #334155 !important;
+}
+
+html[data-theme="dark"] .text-slate-900,
+html[data-theme="dark"] .text-slate-800 {
+  color: #f8fafc !important;
+}
+
+html[data-theme="dark"] .text-slate-700 {
+  color: #e2e8f0 !important;
+}
+
+html[data-theme="dark"] .text-slate-600 {
+  color: #cbd5e1 !important;
+}
+
+html[data-theme="dark"] .text-slate-500 {
+  color: #94a3b8 !important;
+}
+
+html[data-theme="dark"] .hover\:bg-slate-50:hover,
+html[data-theme="dark"] .hover\:bg-slate-50\/70:hover,
+html[data-theme="dark"] .hover\:bg-slate-100:hover {
+  background-color: #1e293b !important;
+}
+
+html[data-theme="dark"] input,
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
+  background-color: #0f172a !important;
+  color: #f8fafc !important;
+  border-color: #475569 !important;
+}
+
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder {
+  color: #94a3b8 !important;
+}
+
+/* Dark Mode Semantic Surfaces & WCAG AA Foreground Pairing */
+html[data-theme="dark"] .bg-amber-50,
+html[data-theme="dark"] .bg-amber-50\/70,
+html[data-theme="dark"] .bg-amber-100\/80 {
+  background-color: rgba(180, 83, 9, 0.24) !important;
+}
+
+html[data-theme="dark"] .border-amber-200,
+html[data-theme="dark"] .border-amber-300 {
+  border-color: rgba(245, 158, 11, 0.45) !important;
+}
+
+html[data-theme="dark"] .text-amber-900,
+html[data-theme="dark"] .text-amber-800,
+html[data-theme="dark"] .text-amber-700 {
+  color: #fde68a !important;
+}
+
+html[data-theme="dark"] .bg-red-50,
+html[data-theme="dark"] .bg-red-50\/70 {
+  background-color: rgba(185, 28, 28, 0.26) !important;
+}
+
+html[data-theme="dark"] .border-red-200,
+html[data-theme="dark"] .border-red-300 {
+  border-color: rgba(248, 113, 113, 0.45) !important;
+}
+
+html[data-theme="dark"] .text-red-900,
+html[data-theme="dark"] .text-red-800,
+html[data-theme="dark"] .text-red-700 {
+  color: #fecaca !important;
+}
+
+html[data-theme="dark"] .bg-emerald-50,
+html[data-theme="dark"] .bg-emerald-50\/40,
+html[data-theme="dark"] .bg-emerald-50\/70 {
+  background-color: rgba(4, 120, 87, 0.24) !important;
+}
+
+html[data-theme="dark"] .border-emerald-200,
+html[data-theme="dark"] .border-emerald-300 {
+  border-color: rgba(52, 211, 153, 0.4) !important;
+}
+
+html[data-theme="dark"] .text-emerald-950,
+html[data-theme="dark"] .text-emerald-900,
+html[data-theme="dark"] .text-emerald-800,
+html[data-theme="dark"] .text-emerald-700 {
+  color: #a7f3d0 !important;
+}
+
+html[data-theme="dark"] .bg-orange-50,
+html[data-theme="dark"] .bg-orange-50\/70 {
+  background-color: rgba(194, 65, 12, 0.24) !important;
+}
+
+html[data-theme="dark"] .text-orange-700 {
+  color: #fdba74 !important;
+}
+
+html[data-theme="dark"] button.bg-slate-900,
+html[data-theme="dark"] a.bg-slate-900 {
+  background-color: #334155 !important;
+  color: #f8fafc !important;
+}
+
+html[data-theme="dark"] button.bg-slate-900:hover,
+html[data-theme="dark"] a.bg-slate-900:hover {
+  background-color: #475569 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  html[data-theme="dark"],
+  html[data-theme="dark"] body,
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  .print-break-inside-avoid {
+    break-inside: avoid;
+  }
+}
